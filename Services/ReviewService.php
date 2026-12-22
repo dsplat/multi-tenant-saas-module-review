@@ -6,7 +6,6 @@ namespace MultiTenantSaas\Modules\Review\Services;
 
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
-use MultiTenantSaas\Context\TenantContext;
 use MultiTenantSaas\Modules\Review\Contracts\ReviewContentModerationContract;
 use MultiTenantSaas\Modules\Review\Models\Review;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -38,7 +37,7 @@ class ReviewService
      */
     public function submit(int $tenantId, string $entityType, int $entityId, int $userId, array $data): Review
     {
-        TenantContext::setTenantId((string) $tenantId);
+        ReviewTenant::requireCurrent($tenantId);
 
         if (! Review::isValidEntityType($entityType)) {
             throw new UnprocessableEntityHttpException("Invalid review entity_type: {$entityType}");
@@ -98,7 +97,7 @@ class ReviewService
      */
     public function approve(int $tenantId, int $reviewId, ?int $operatorId = null): Review
     {
-        TenantContext::setTenantId((string) $tenantId);
+        ReviewTenant::requireCurrent($tenantId);
 
         $review = $this->findOrFail($tenantId, $reviewId);
         $review->update([
@@ -116,7 +115,7 @@ class ReviewService
      */
     public function reject(int $tenantId, int $reviewId, ?int $operatorId = null, ?string $reason = null): Review
     {
-        TenantContext::setTenantId((string) $tenantId);
+        ReviewTenant::requireCurrent($tenantId);
 
         $review = $this->findOrFail($tenantId, $reviewId);
         $review->update([
@@ -134,7 +133,7 @@ class ReviewService
      */
     public function delete(int $tenantId, int $reviewId, int $userId): bool
     {
-        TenantContext::setTenantId((string) $tenantId);
+        ReviewTenant::requireCurrent($tenantId);
 
         $review = $this->findOrFail($tenantId, $reviewId);
         if ((int) $review->user_id !== $userId) {
@@ -151,7 +150,7 @@ class ReviewService
      */
     public function publicList(int $tenantId, string $entityType, int $entityId, int $perPage = 20, int $page = 1): array
     {
-        TenantContext::setTenantId((string) $tenantId);
+        ReviewTenant::requireCurrent($tenantId);
 
         $paginator = Review::query()
             ->where('tenant_id', $tenantId)
@@ -178,7 +177,7 @@ class ReviewService
      */
     public function listPending(int $tenantId, int $perPage = 20, int $page = 1): array
     {
-        TenantContext::setTenantId((string) $tenantId);
+        ReviewTenant::requireCurrent($tenantId);
 
         $paginator = Review::query()
             ->where('tenant_id', $tenantId)
@@ -203,7 +202,7 @@ class ReviewService
      */
     public function aggregate(int $tenantId, string $entityType, int $entityId): array
     {
-        TenantContext::setTenantId((string) $tenantId);
+        ReviewTenant::requireCurrent($tenantId);
 
         $row = Review::query()
             ->where('tenant_id', $tenantId)
@@ -287,9 +286,9 @@ class ReviewService
             return '*';
         }
         if ($length === 2) {
-            return mb_substr($name, 0, 1) . '*';
+            return mb_substr($name, 0, 1).'*';
         }
 
-        return mb_substr($name, 0, 1) . str_repeat('*', $length - 2) . mb_substr($name, -1);
+        return mb_substr($name, 0, 1).str_repeat('*', $length - 2).mb_substr($name, -1);
     }
 }
